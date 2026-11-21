@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useSchedule } from '../hooks/useSchedule';
-import { useRanking } from '../hooks/useRanking';
 import { useAuth } from '../contexts/AuthContext';
 import { Loader } from '../components/ui/Loader';
 import { Button } from '../components/ui/Button';
@@ -11,7 +10,6 @@ import { closeAndGenerateWeek } from '../services/api';
 import { supabase } from '../services/supabase';
 import type { Task } from '../types';
 import {
-  AlertTriangle,
   Coffee,
   CheckCircle2,
   ClipboardList,
@@ -23,12 +21,10 @@ import {
   Pencil,
   X,
   Save,
-  DollarSign,
 } from 'lucide-react';
 
 export function Tasks() {
   const { assignments, isLoading, toggleTaskStatus, refetch } = useSchedule();
-  const { ranking } = useRanking();
   const { user } = useAuth();
 
   const [isClosing, setIsClosing] = useState(false);
@@ -52,20 +48,12 @@ export function Tasks() {
 
   const tarefasDaSemana = assignments.filter((a) => a.tarefas !== null);
   const folgasDaSemana = assignments.filter((a) => a.tarefas === null);
-  const devedoresDaSemana = assignments.filter(
-    (a) => a.moradores?.pagamento_pendente
-  );
 
   const totalTarefas = tarefasDaSemana.length;
   const feitas = tarefasDaSemana.filter((a) => a.status === 'concluida').length;
   const pendentes = totalTarefas - feitas;
 
   const progresso = totalTarefas > 0 ? (feitas / totalTarefas) * 100 : 0;
-
-  const pioresMoradores = [...ranking]
-    .sort((a, b) => b.tarefas_perdidas - a.tarefas_perdidas)
-    .filter((m) => m.tarefas_perdidas > 0)
-    .slice(0, 2);
 
   function formatResidentNameForGroup(a: {
     moradores: { nome: string; pagamento_pendente?: boolean };
@@ -175,56 +163,6 @@ export function Tasks() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* ALERTA DE PENDÊNCIAS DE LIMPEZA */}
-      {pioresMoradores.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-950 shadow-2xs">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="p-2.5 bg-rose-600 text-white rounded-xl shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm sm:text-base text-rose-950">
-                Atenção ao histórico recente na escala
-              </h3>
-              <p className="text-xs sm:text-sm text-rose-800 mt-0.5">
-                <span className="font-semibold">
-                  {pioresMoradores.map((m) => m.nome).join(' e ')}
-                </span>{' '}
-                possuem registros de tarefas pendentes acumuladas.
-              </p>
-            </div>
-          </div>
-          <Badge variant="danger" className="self-start sm:self-center shrink-0">
-            Prioridade Detox
-          </Badge>
-        </div>
-      )}
-
-      {/* ALERTA DE PAGAMENTO PENDENTE (TRAVADOS SEM FOLGA) */}
-      {devedoresDaSemana.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200/90 text-amber-950 shadow-2xs">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="p-2.5 bg-amber-500 text-white rounded-xl shrink-0">
-              <DollarSign className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm sm:text-base text-amber-950">
-                Moradores travados sem folga (Pagamento Pendente)
-              </h3>
-              <p className="text-xs sm:text-sm text-amber-800 mt-0.5">
-                <span className="font-semibold">
-                  {devedoresDaSemana.map((a) => a.moradores.nome).join(', ')}
-                </span>{' '}
-                não concorrem a folgas até regularizarem a contribuição mensal.
-              </p>
-            </div>
-          </div>
-          <Badge variant="warning" className="self-start sm:self-center shrink-0">
-            💸 Flag ativa ao copiar escala
-          </Badge>
-        </div>
-      )}
-
       {/* HEADER PRINCIPAL */}
       <PageHeader
         title="Escala da Semana"
