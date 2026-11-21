@@ -13,8 +13,8 @@ import { Login } from './pages/Login';
 import { Historico } from './pages/Historico';
 import { DirtyRanking } from './pages/DirtyRanking';
 
-import Compras from "./pages/Compras";
-import Home from "./pages/Home";
+import Compras from './pages/Compras';
+import Home from './pages/Home';
 
 // Componente Wrapper para injetar o Layout com Sidebar e Header
 function MainLayout() {
@@ -31,8 +31,8 @@ function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <Loader size="lg" />
+      <div className="flex items-center justify-center min-h-screen bg-slate-50">
+        <Loader size="lg" label="Verificando credenciais..." />
       </div>
     );
   }
@@ -45,11 +45,10 @@ export default function App() {
     <Routes>
       {/* Rota pública (Fora do Layout principal) */}
       <Route path="/login" element={<Login />} />
-      <Route path="/" element={<Home />} />
 
       {/* Rotas com o Layout (Sidebar e Header) */}
       <Route element={<MainLayout />}>
-        {/*<Route path="/" element={<Home />} />*/}
+        <Route path="/" element={<Home />} />
         <Route path="/compras" element={<Compras />} />
         <Route path="/tarefas" element={<Tasks />} />
         <Route path="/ranking" element={<Ranking />} />
@@ -59,8 +58,7 @@ export default function App() {
           <Route path="/admin" element={<Admin />} />
         </Route>
         <Route path="/historico" element={<Historico />} />
-        <Route path="/ranking-da-vergonha" element={<DirtyRanking />}
-/>
+        <Route path="/ranking-da-vergonha" element={<DirtyRanking />} />
       </Route>
 
       {/* Rota de fallback (404) */}

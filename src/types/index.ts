@@ -8,6 +8,7 @@ export interface Resident {
   ativo: boolean;
   lado: Lado | null;
   peso_inicial: number;
+  pagamento_pendente?: boolean;
   created_at?: string;
 }
 
@@ -38,20 +39,23 @@ export interface Assignment {
 }
 
 // Tipagem usada para a entrada do Algoritmo (com JOIN da tabela semanas)
-// Tipagem usada para a entrada do Algoritmo (com JOIN da tabela semanas)
 export interface AssignmentHistory extends Assignment {
   semanas: {
     status: 'atual' | 'arquivada';
     data_inicio: string;
-    created_at: string; // <- adiciona essa linha
+    created_at: string;
   };
 }
 
-// Tipagem usada no Frontend (Página Home) para exibir os cards
+// Tipagem usada no Frontend (Página Home/Tasks) para exibir os cards
 export interface AssignmentDetail {
   id: string;
   status: 'pendente' | 'concluida';
   peso_historico: number;
-  moradores: { id: string; nome: string };
+  moradores: {
+    id: string;
+    nome: string;
+    pagamento_pendente?: boolean;
+  };
   tarefas: { id: string; nome: string } | null;
 }

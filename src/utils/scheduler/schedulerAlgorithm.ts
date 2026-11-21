@@ -9,7 +9,7 @@ interface ResidentStats {
   weeksWithoutOff: number;
   taskCounts: Record<string, number>;
   lastWeekTaskId: string | null;
-  penaltyScore: number; // NOVO: Nível de punição baseado nas últimas 3 semanas
+  penaltyScore: number; // Nível de punição baseado nas últimas 3 semanas
 }
 
 type Assignment = { residentId: string; taskId: string | null; weight: number };
@@ -133,6 +133,10 @@ export function generateNextWeekSchedule(
     if (penalty > 0) {
       console.log(`${r.nome} está com penaltyScore de ${penalty} devido a vacilos nas últimas 3 semanas.`);
     }
+
+    if (r.pagamento_pendente) {
+      console.log(`${r.nome} está com pagamento mensal pendente — travado sem direito a folga.`);
+    }
   });
 
   history.forEach(record => {
@@ -203,6 +207,11 @@ export function generateNextWeekSchedule(
 
   if (numOffs > 0) {
     availableResidents.sort((a, b) => {
+      // 🚨 TRAVA FINANCEIRA (PRIORIDADE ABSOLUTA): Quem está com pagamento pendente não recebe folga
+      const debtA = a.pagamento_pendente ? 1 : 0;
+      const debtB = b.pagamento_pendente ? 1 : 0;
+      if (debtA !== debtB) return debtA - debtB;
+
       // 🚨 PRIORIDADE 0: A Regra do Detox (Quem tem ficha mais suja vai pro fim da fila)
       const penaltyDiff = stats[a.id].penaltyScore - stats[b.id].penaltyScore;
       if (penaltyDiff !== 0) return penaltyDiff; // Quanto maior a penalidade, mais pro fim do array ele vai
@@ -243,6 +252,10 @@ export function generateNextWeekSchedule(
 
         if (folgaDoLado.length > 0) {
           folgaDoLado.sort((a, b) => {
+            // Se por acaso algum inadimplente caiu na folga, ele é o primeiro a sair dela
+            const debtDiff = (b.pagamento_pendente ? 1 : 0) - (a.pagamento_pendente ? 1 : 0);
+            if (debtDiff !== 0) return debtDiff;
+
             const diffFolga = stats[a.id].weeksWithoutOff - stats[b.id].weeksWithoutOff;
             if (diffFolga !== 0) return diffFolga;
             const scoreA = ((stats[a.id].taskCounts[task.id] || 0) * 100) + stats[a.id].totalWeight;
@@ -264,7 +277,13 @@ export function generateNextWeekSchedule(
               return outrosDoLado.length === 0;
             });
 
-          const candidatosParaFolga = availableResidents.filter(r => !isCritical(r));
+          // Garante que quem está com pagamento pendente também NÃO receba folga por substituição
+          let candidatosParaFolga = availableResidents.filter(
+            r => !isCritical(r) && !r.pagamento_pendente
+          );
+          if (candidatosParaFolga.length === 0) {
+            candidatosParaFolga = availableResidents.filter(r => !isCritical(r));
+          }
 
           if (candidatosParaFolga.length > 0) {
             candidatosParaFolga.sort(
